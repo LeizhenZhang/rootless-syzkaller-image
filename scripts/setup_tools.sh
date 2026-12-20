@@ -6,7 +6,7 @@ JOBS="${JOBS:-4}"
 [[ "$JOBS" =~ ^[1-8]$ ]] || { echo 'JOBS must be between 1 and 8' >&2; exit 2; }
 export TMPDIR="$ROOT/tools/tmp" GOPATH="$ROOT/tools/gopath" GOCACHE="$ROOT/tools/gocache"
 export GOTOOLCHAIN=local
-export GOMAXPROCS="$JOBS" GOFLAGS="-p=$JOBS"
+export GOMAXPROCS="$JOBS"
 mkdir -p "$TMPDIR" "$ROOT/logs" "$ROOT/tools/downloads"
 GO_VERSION=1.26.12
 GO_SHA256=625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f
@@ -35,5 +35,5 @@ C_INCLUDE_PATH="$ROOT/tools/sqlite${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}" \
 LIBRARY_PATH="$ROOT/tools/sqlite${LIBRARY_PATH:+:$LIBRARY_PATH}" \
   nice -n 10 make -C "$ROOT/tools/smatch" -j"$JOBS" smatch > "$ROOT/logs/smatch.log" 2>&1
 [[ -d "$ROOT/tools/syzkaller" ]] || git clone --depth 1 https://github.com/google/syzkaller.git "$ROOT/tools/syzkaller"
-nice -n 10 make -C "$ROOT/tools/syzkaller" -j"$JOBS" > "$ROOT/logs/syzkaller.log" 2>&1
+env -u GOFLAGS nice -n 10 make -C "$ROOT/tools/syzkaller" -j"$JOBS" > "$ROOT/logs/syzkaller.log" 2>&1
 printf 'Tools ready under %s\n' "$ROOT/tools"
