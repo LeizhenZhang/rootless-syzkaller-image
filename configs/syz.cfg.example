@@ -1,0 +1,53 @@
+{
+  "target": "linux/amd64",
+  "http": "127.0.0.1:56741",
+  "workdir": "${ROOT}/workdir",
+  "kernel_obj": "${ROOT}/build_kasan",
+  "kernel_src": "${ROOT}/linux",
+  "image": "${ROOT}/image/rootfs.ext4",
+  "sshkey": "${ROOT}/image/key",
+  "syzkaller": "${ROOT}/tools/syzkaller",
+  "procs": 2,
+  "type": "qemu",
+  "vm": {
+    "count": 1,
+    "kernel": "${ROOT}/build_kasan/arch/x86/boot/bzImage",
+    "cpu": 2,
+    "mem": 2048
+  },
+  "experimental": {
+    "focus_areas": [
+      {
+        "name": "net",
+        "filter": {
+          "files": [
+            "^net/(sctp|tipc|rds|l2tp|mptcp|tls|xfrm|packet|vmw_vsock|ipv4|ipv6|core)/"
+          ]
+        },
+        "weight": 10.0
+      },
+      {
+        "name": "fs-parsers",
+        "filter": {
+          "files": [
+            "^fs/(ntfs3|hfs|hfsplus|udf|isofs|exfat|squashfs)/"
+          ]
+        },
+        "weight": 10.0
+      },
+      {
+        "name": "usb-hid",
+        "filter": {
+          "files": [
+            "^drivers/(hid|usb/core|usb/storage|usb/serial|net/usb|usb/gadget/legacy/raw_gadget)"
+          ]
+        },
+        "weight": 10.0
+      },
+      {
+        "name": "rest",
+        "weight": 1.0
+      }
+    ]
+  }
+}

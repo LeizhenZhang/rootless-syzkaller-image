@@ -1,0 +1,8 @@
+image/
+build_*/
+tools/
+linux/
+workdir/
+logs/
+tmp/
+__pycache__/
