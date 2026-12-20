@@ -50,6 +50,6 @@ BR2_ROOTFS_OVERLAY="$ROOT/image/overlay"
 CFG
   make -C "$SOURCE" O="$OUTPUT" olddefconfig
 fi
-nice -n 10 make -C "$SOURCE" O="$OUTPUT" -j"$JOBS" > "$ROOT/logs/buildroot.log" 2>&1
+nice -n 10 make -C "$SOURCE" O="$OUTPUT" BR2_JLEVEL="$JOBS" -j"$JOBS" > "$ROOT/logs/buildroot.log" 2>&1
 cp "$OUTPUT/images/rootfs.ext4" "$ROOT/image/rootfs.ext4"
 printf 'Image ready: %s\n' "$ROOT/image/rootfs.ext4"

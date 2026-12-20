@@ -34,7 +34,7 @@ cleanup() {
 trap cleanup EXIT
 for attempt in $(seq 1 180); do
   kill -0 "$qemu_pid" 2>/dev/null || { echo 'QEMU exited; inspect logs/smoke-console.log' >&2; exit 1; }
-  if ssh -i "$ROOT/image/key" -p "$PORT" -o BatchMode=yes -o ConnectTimeout=2 \
+  if ssh -F /dev/null -i "$ROOT/image/key" -p "$PORT" -o BatchMode=yes -o ConnectTimeout=2 \
       -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$KNOWN_HOSTS" \
       root@127.0.0.1 'set -e; uname -r; test -e /sys/kernel/debug/kcov; echo SSH_AND_KCOV_OK' \
       > "$ROOT/logs/smoke-ssh.log" 2> "$ROOT/logs/smoke-ssh-error.log"; then
