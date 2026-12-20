@@ -1,89 +1,73 @@
-# Rootless syzkaller image
+# rootless-syzkaller-image
 
-Build an x86_64 Linux guest filesystem for local kernel testing on a shared
-machine. Buildroot produces an ext4 image with OpenSSH, DHCP, public-key root
-login and debugfs mounted at boot. Host root privileges are unnecessary.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/rootless-syzkaller-image/main/docs/assets/banner-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/rootless-syzkaller-image/main/docs/assets/banner.svg" alt="rootless-syzkaller-image: Build a local guest for instrumented kernel testing.">
+</picture>
 
-## Requirements
+[![Documentation Status](https://github.com/LeizhenZhang/rootless-syzkaller-image/actions/workflows/docs.yml/badge.svg)](https://leizhenzhang.github.io/rootless-syzkaller-image/) [![Tests](https://github.com/LeizhenZhang/rootless-syzkaller-image/actions/workflows/test.yml/badge.svg)](https://github.com/LeizhenZhang/rootless-syzkaller-image/actions/workflows/test.yml) [![GitHub release](https://img.shields.io/github/v/release/LeizhenZhang/rootless-syzkaller-image)](https://github.com/LeizhenZhang/rootless-syzkaller-image/releases) [![License](https://img.shields.io/github/license/LeizhenZhang/rootless-syzkaller-image)](https://github.com/LeizhenZhang/rootless-syzkaller-image/blob/main/LICENSE)
 
-Use an x86_64 Linux host with GCC, G++, make, git, curl, tar, xz, unzip, Python 3,
-OpenSSH tools and the usual Buildroot build prerequisites. QEMU is needed for the
-VM smoke test. KVM access accelerates the guest; the smoke script falls back to
-software emulation when KVM is unavailable. Buildroot itself checks missing host
-tools before building. Reserve disk space for a toolchain and kernel build.
+[![Release History](https://img.shields.io/badge/%E2%9C%8D%EF%B8%8F_Release_History%21--None.svg?style=social&logo=github)](https://github.com/LeizhenZhang/rootless-syzkaller-image/releases) [![GitHub stars](https://img.shields.io/github/stars/LeizhenZhang/rootless-syzkaller-image?style=social)](https://github.com/LeizhenZhang/rootless-syzkaller-image/stargazers)
 
-## Build
+[Documentation](https://leizhenzhang.github.io/rootless-syzkaller-image/) · [Quick start](#quick-start) · [User guide](https://leizhenzhang.github.io/rootless-syzkaller-image/guide/) · [API reference](https://leizhenzhang.github.io/rootless-syzkaller-image/reference/) · [Examples](https://leizhenzhang.github.io/rootless-syzkaller-image/examples/) · [Release history](https://github.com/LeizhenZhang/rootless-syzkaller-image/releases)
+
+Build a local guest for instrumented kernel testing..
+
+## What it does
+
+- Build an ext4 guest with OpenSSH and debugfs.
+- Prepare a KASAN/KCOV kernel and syzkaller tools.
+- Smoke-test guest SSH and KCOV with scoped cleanup.
+
+## Install
 
 ```sh
 git clone https://github.com/LeizhenZhang/rootless-syzkaller-image.git
 cd rootless-syzkaller-image
+```
+
+Use a compatible x86_64 Linux host. See the guide for Buildroot, compiler, SSH and QEMU prerequisites.
+
+## Quick start
+
+```sh
 JOBS=4 scripts/build_image.sh
 JOBS=4 scripts/setup_tools.sh
 JOBS=4 scripts/build_kasan_kernel.sh
 scripts/smoke_vm.sh
-python3 scripts/render_config.py
-tools/syzkaller/bin/syz-manager -config workdir/syz.cfg
 ```
 
-Scripts use at most the requested `JOBS` value, between 1 and 8, and run builds at
-reduced priority. If running multiple builds, keep their combined CPU allocation
-within the budget of your machine. Progress and compiler output go to `logs/`.
+Run from the checkout on a compatible x86_64 Linux host. These are full builds; prepare the host prerequisites first.
 
-The image build pins Buildroot 2026.11 and its SHA256 value. It checks that value
-against the official `.sign` manifest and verifies the downloaded source bytes.
-The script compares the manifest text; it does not perform PGP signature
-verification. `setup_tools.sh` downloads Go 1.26.12 and verifies the SHA256
-published by go.dev. Later syzkaller revisions may require a newer Go release.
+## How it works
 
-Linux, sparse, smatch and syzkaller are cloned from their official repositories.
-Their revision IDs remain available in the local git checkouts. Pin a revision
-for reproducible campaigns. Go and all build products stay under this project.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/rootless-syzkaller-image/main/docs/assets/workflow-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/rootless-syzkaller-image/main/docs/assets/workflow.svg" alt="rootless-syzkaller-image workflow">
+</picture>
 
-The first image build includes a compiler toolchain and can take tens of minutes.
-An overlay-only rebuild reuses that toolchain. Re-run `scripts/build_image.sh`
-after editing `overlay/`. Set `RESET_CONFIG=1` to regenerate the default Buildroot
-configuration, which replaces local configuration edits.
+## Documentation
 
-## Guest access and configuration
+| Start here | What you will find |
+|---|---|
+| [Getting started](https://leizhenzhang.github.io/rootless-syzkaller-image/getting-started/) | Installation, first run and environment requirements |
+| [User guide](https://leizhenzhang.github.io/rootless-syzkaller-image/guide/) | Project-specific behavior, options and supported inputs |
+| [API and CLI reference](https://leizhenzhang.github.io/rootless-syzkaller-image/reference/) | Source-derived interfaces and command entry points |
+| [Examples](https://leizhenzhang.github.io/rootless-syzkaller-image/examples/) | Runnable examples and configuration recipes |
+| [Validation and limits](https://leizhenzhang.github.io/rootless-syzkaller-image/validation/) | Actual checks and compatibility boundaries |
+| [Troubleshooting](https://leizhenzhang.github.io/rootless-syzkaller-image/troubleshooting/) | Common failure states and what to inspect |
+| [Release history](https://github.com/LeizhenZhang/rootless-syzkaller-image/blob/main/CHANGELOG.md) | Published version history and unreleased changes |
 
-`image/key` is generated locally and its public key is placed in the guest. Keep
-that private key local. The repository excludes all of `image/` from git. SSH
-password and keyboard-interactive login are disabled. The VM smoke test forwards
-SSH only on host loopback and uses a disposable filesystem snapshot.
+## Release status
 
-`configs/syz.cfg.example` uses `${ROOT}` placeholders. The rendering script parses
-the JSON and expands string values into the current checkout location. Its
-default output is the ignored `workdir/syz.cfg`. Review VM and process counts
-before starting a campaign on shared hardware.
+Distributed as a GitHub source project. This project builds local filesystem and kernel artifacts.
 
-The optional `KERNEL` environment variable lets the smoke script use an existing
-compatible kernel with KCOV enabled. `SSH_PORT` selects a host forwarding port.
-The script stops only the QEMU process it launched.
+Documentation follows the current `main` branch. Version-tagged source is available from [GitHub Releases](https://github.com/LeizhenZhang/rootless-syzkaller-image/releases).
 
-## Common setup problems
+## Contributing
 
-- smatch needs SQLite headers. The setup script compiles the SQLite amalgamation
-  locally and passes its include and library directories through the environment.
-  Keep smatch's own compiler flags intact, including `__CHECKNAME__`.
-- `focus_areas` belongs under `experimental` in the syzkaller JSON configuration.
-  Putting it at the top level causes an unknown-field error.
-- A missing debugfs mount makes KCOV unavailable at `/sys/kernel/debug/kcov`.
-  The guest overlay mounts it during boot.
-- With the default x86_64 disk setup, syzkaller uses the `hda` image as `/dev/sda`.
-  The smoke command uses `root=/dev/sda`.
-- Existing binary wheels and the guest kernel are separate concerns. Build and
-  validate a kernel compatible with the guest's disk and network devices.
+See [CONTRIBUTING.md](https://github.com/LeizhenZhang/rootless-syzkaller-image/blob/main/CONTRIBUTING.md) for local checks, documentation builds and issue guidance.
 
-## Validation
+## License
 
-```sh
-bash -n scripts/build_image.sh scripts/setup_tools.sh scripts/build_kasan_kernel.sh scripts/smoke_vm.sh
-python3 scripts/render_config.py --output tmp/syz.cfg
-scripts/smoke_vm.sh
-```
-
-A successful smoke test prints the guest kernel version and `SSH_AND_KCOV_OK`.
-Full kernel and tool builds depend on the host prerequisites and upstream
-revisions. The release notes state which commands were actually run.
-
-MIT license. Copyright (c) 2026 Leizhen Zhang.
+[MIT License](https://github.com/LeizhenZhang/rootless-syzkaller-image/blob/main/LICENSE). Copyright (c) 2026 Leizhen Zhang.
